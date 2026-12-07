@@ -13,10 +13,12 @@ if not api_key:
     st.stop()
 
 # Initialize the Groq client
+# Initialize the Groq client with the correct API endpoint
 client = OpenAI(
     api_key=api_key,
-    base_url="https://groq.com",
+    base_url="https://api.groq.com/openai/v1",
 )
+
 
 # User Inputs (with 100-character limit)
 topic = st.text_input(
@@ -38,10 +40,11 @@ if st.button("Generate Quiz"):
                 f"and provide a clear Answer Key with brief explanations at the very bottom."
             )
             response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 messages=[
                     {"role": "system", "content": "You are a helpful science teacher creating clear, accurate quizzes."},
                     {"role": "user", "content": prompt}
                 ]
             )
+
             st.markdown(response.choices[0].message.content)
