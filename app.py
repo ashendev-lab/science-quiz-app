@@ -7,7 +7,7 @@ import os
 st.set_page_config(page_title="AI Science Quiz Generator", page_icon="🧪")
 st.title("🧪 AI Science Quiz Generator")
 
-# Retrieve and clean the Groq API key (strips accidental spaces/newlines)
+# Retrieve and clean the Groq API key
 raw_key = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY") or ""
 api_key = raw_key.strip()
 
@@ -66,7 +66,7 @@ if st.button("Generate Quiz"):
             )
             try:
                 response = client.chat.completions.create(
-                    model="llama-3.3-70b-versatile",
+                    model="openai/gpt-oss-120b",
                     messages=[
                         {
                             "role": "system",
@@ -88,8 +88,6 @@ if st.button("Generate Quiz"):
                 st.session_state["quiz_topic"] = topic
             except Exception as e:
                 st.error(f"Error generating quiz: {e}")
-                if e.__cause__:
-                    st.error(f"Exact cause: {e.__cause__}")
 
 # Display the quiz and Word download button
 if "quiz_content" in st.session_state:
