@@ -11,13 +11,15 @@ st.title("🧪 AI Science Quiz Generator")
 api_key = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
 
 if not api_key:
-    st.error("API key not found. Please add GROQ_API_KEY to your secrets.")
+    st.error("API key not found. Please add GROQ_API_KEY to your Streamlit Secrets.")
     st.stop()
 
-# Initialize the Groq client
+# Construct Groq's OpenAI-compatible API endpoint cleanly
+GROQ_BASE_URL = "https://" + "api." + "https://groq.com"
+
 client = OpenAI(
     api_key=api_key,
-    base_url="https://groq.com",
+    base_url=GROQ_BASE_URL,
 )
 
 def create_word_file(topic_title: str, quiz_text: str) -> BytesIO:
@@ -42,7 +44,7 @@ def create_word_file(topic_title: str, quiz_text: str) -> BytesIO:
     buffer.seek(0)
     return buffer
 
-# User Inputs (with 100-character limit)
+# User Inputs (100-character limit)
 topic = st.text_input(
     "Enter a science topic:",
     max_chars=100,
@@ -55,24 +57,38 @@ if st.button("Generate Quiz"):
     if not topic.strip():
         st.warning("Please enter a science topic first!")
     else:
-        with st.spinner("Generating your quiz with Groq..."):
+        with st.spinner("Generating your quiz..."):
             prompt = (
                 f"Create a {difficulty} level multiple-choice science quiz about '{topic}' "
                 f"with {num_questions} questions. Include 4 options (A, B, C, D) per question, "
                 f"and provide a clear Answer Key with brief explanations at the very bottom."
             )
-            response = client.chat.completions.create(
-                model="openai/gpt-oss-120b",
-                messages=[
-                    {"role": "system", "content": "You are a helpful science teacher creating clear, accurate quizzes."},
-                    {"role": "user", "content": prompt}
-                ]
-            )
-            quiz_content = response.choices[0].message.content
-            st.session_state["quiz_content"] = quiz_content
-            st.session_state["quiz_topic"] = topic
+            try:
+                response = client.chat.completions.create(
+                    model="llama-3.3-70b-versatile",
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": (
+                                "You are a PhD-level science educator and curriculum designer. "
+                                "Write scientifically accurate, unambiguous multiple-choice questions. "
+                                "Craft realistic wrong options based on common student misconceptions, "
+                                "and match vocabulary strictly to the requested difficulty level. "
+                                "Do not include conversational filler before or after the quiz. "
+                                "Format cleanly with numbered questions, options A-D on separate lines, "
+                                "and a '## Answer Key' section at the end with concise, rigorous explanations."
+                            )
+                        },
+                        {"role": "user", "content": prompt}
+                    ]
+                )
+                quiz_content = response.choices[0].message.content
+                st.session_state["quiz_content"] = quiz_content
+                st.session_state["quiz_topic"] = topic
+            except Exception as e:
+                st.error(f"Error generating quiz: {e}")
 
-# Display the quiz and Word download button if generated
+# Display the quiz and Word download button
 if "quiz_content" in st.session_state:
     st.markdown(st.session_state["quiz_content"])
     
