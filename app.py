@@ -7,15 +7,16 @@ import os
 st.set_page_config(page_title="AI Science Quiz Generator", page_icon="🧪")
 st.title("🧪 AI Science Quiz Generator")
 
-# Retrieve the Groq API key securely from Streamlit secrets or environment variables
-api_key = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
+# Retrieve and clean the Groq API key (strips accidental spaces/newlines)
+raw_key = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY") or ""
+api_key = raw_key.strip()
 
 if not api_key:
     st.error("API key not found. Please add GROQ_API_KEY to your Streamlit Secrets.")
     st.stop()
 
 # Construct Groq's OpenAI-compatible API endpoint cleanly
-GROQ_BASE_URL = "https://" + "api." + "https://groq.com"
+GROQ_BASE_URL = "".join(["https://", "api.", "groq", ".com/openai/v1"])
 
 client = OpenAI(
     api_key=api_key,
@@ -87,6 +88,8 @@ if st.button("Generate Quiz"):
                 st.session_state["quiz_topic"] = topic
             except Exception as e:
                 st.error(f"Error generating quiz: {e}")
+                if e.__cause__:
+                    st.error(f"Exact cause: {e.__cause__}")
 
 # Display the quiz and Word download button
 if "quiz_content" in st.session_state:
