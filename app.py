@@ -5,17 +5,17 @@ import os
 st.set_page_config(page_title="AI Science Quiz Generator", page_icon="🧪")
 st.title("🧪 AI Science Quiz Generator")
 
-# Retrieve the xAI Grok API key securely from Streamlit secrets or environment variables
-api_key = st.secrets.get("XAI_API_KEY") or os.environ.get("XAI_API_KEY")
+# Retrieve the Groq API key securely from Streamlit secrets or environment variables
+api_key = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
 
 if not api_key:
-    st.error("API key not found. Please add XAI_API_KEY to your secrets.")
+    st.error("API key not found. Please add GROQ_API_KEY to your secrets.")
     st.stop()
 
-# Initialize the Grok client using xAI's endpoint
+# Initialize the Groq client
 client = OpenAI(
     api_key=api_key,
-    base_url="https://api.x.ai/v1",
+    base_url="https://groq.com",
 )
 
 # User Inputs (with 100-character limit)
@@ -31,14 +31,14 @@ if st.button("Generate Quiz"):
     if not topic.strip():
         st.warning("Please enter a science topic first!")
     else:
-        with st.spinner("Generating your quiz with Grok..."):
+        with st.spinner("Generating your quiz with Groq..."):
             prompt = (
                 f"Create a {difficulty} level multiple-choice science quiz about '{topic}' "
                 f"with {num_questions} questions. Include 4 options (A, B, C, D) per question, "
                 f"and provide a clear Answer Key with brief explanations at the very bottom."
             )
             response = client.chat.completions.create(
-                model="grok-4.7",
+                model="llama-3.3-70b-versatile",
                 messages=[
                     {"role": "system", "content": "You are a helpful science teacher creating clear, accurate quizzes."},
                     {"role": "user", "content": prompt}
