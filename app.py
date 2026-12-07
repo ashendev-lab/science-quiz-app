@@ -1,5 +1,7 @@
 import streamlit as st
 from openai import OpenAI
+from docx import Document
+from io import BytesIO
 import os
 
 st.set_page_config(page_title="AI Science Quiz Generator", page_icon="🧪")
@@ -13,12 +15,32 @@ if not api_key:
     st.stop()
 
 # Initialize the Groq client
-# Initialize the Groq client with the correct API endpoint
 client = OpenAI(
     api_key=api_key,
-    base_url="https://api.groq.com/openai/v1",
+    base_url="https://groq.com",
 )
 
+def create_word_file(topic_title: str, quiz_text: str) -> BytesIO:
+    doc = Document()
+    doc.add_heading(f"Science Quiz: {topic_title}", level=1)
+    
+    for line in quiz_text.split("\n"):
+        cleaned = line.strip()
+        if not cleaned:
+            continue
+        if cleaned.startswith("### "):
+            doc.add_heading(cleaned.replace("### ", ""), level=2)
+        elif cleaned.startswith("## "):
+            doc.add_heading(cleaned.replace("## ", ""), level=2)
+        elif cleaned.startswith("# "):
+            doc.add_heading(cleaned.replace("# ", ""), level=1)
+        else:
+            doc.add_paragraph(cleaned.replace("**", ""))
+            
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer
 
 # User Inputs (with 100-character limit)
 topic = st.text_input(
@@ -46,5 +68,22 @@ if st.button("Generate Quiz"):
                     {"role": "user", "content": prompt}
                 ]
             )
+            quiz_content = response.choices[0].message.content
+            st.session_state["quiz_content"] = quiz_content
+            st.session_state["quiz_topic"] = topic
 
-            st.markdown(response.choices[0].message.content)
+# Display the quiz and Word download button if generated
+if "quiz_content" in st.session_state:
+    st.markdown(st.session_state["quiz_content"])
+    
+    word_buffer = create_word_file(
+        st.session_state["quiz_topic"],
+        st.session_state["quiz_content"]
+    )
+    
+    st.download_button(
+        label="📄 Download Quiz as Word (.docx)",
+        data=word_buffer,
+        file_name="science_quiz.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
