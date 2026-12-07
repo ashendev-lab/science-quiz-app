@@ -16,7 +16,11 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 # User Inputs
-topic = st.text_input("Enter a science topic:", placeholder="e.g., Photosynthesis, Newton's Laws, Periodic Table")
+topic = st.text_input(
+    "Enter a science topic:",
+    max_chars=100,
+    placeholder="e.g., Photosynthesis, Newton's Laws, Periodic Table"
+)
 difficulty = st.selectbox("Select difficulty:", ["Easy", "Medium", "Hard"])
 num_questions = st.slider("Number of questions:", 3, 10, 5)
 
